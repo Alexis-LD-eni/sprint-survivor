@@ -5,10 +5,18 @@
   const NOMBRE_SPRINTS = 4;
   const CAPACITE_PAR_SPRINT = 10;
   const CARTES_PAR_SPRINT = 4;
-  const JAUGES_INITIALES = Object.freeze({
+  const JAUGES_STARTUP = Object.freeze({
     client: 50,
     qualite: 50,
     equipe: 50
+  });
+  const JAUGES_CRISE = Object.freeze({
+    client: 40,
+    qualite: 40,
+    equipe: 40
+  });
+  const CARTES_BLOQUANTES = Object.freeze({
+    client: -20
   });
 
   function melanger(cartes, aleatoire) {
@@ -25,11 +33,14 @@
   }
 
   function tirerCartes(cartes, aleatoire) {
-    if (!Array.isArray(cartes) || cartes.length < CARTES_PAR_SPRINT) {
+    const cartesTirables = Array.isArray(cartes)
+      ? cartes.filter(function (carte) { return !carte.ajoutObligatoire; })
+      : [];
+    if (cartesTirables.length < CARTES_PAR_SPRINT) {
       throw new Error("Le backlog doit contenir au moins quatre tickets.");
     }
 
-    return melanger(cartes, aleatoire).slice(0, CARTES_PAR_SPRINT);
+    return melanger(cartesTirables, aleatoire).slice(0, CARTES_PAR_SPRINT);
   }
 
   function tirerEvenement(evenements, aleatoire) {
@@ -52,8 +63,11 @@
     }, 0);
   }
 
-  function creerPartie(cartes, evenements, actionsKaizen, aleatoire) {
-    if (!Array.isArray(cartes) || cartes.length < CARTES_PAR_SPRINT) {
+  function creerPartie(cartes, evenements, actionsKaizen, aleatoire, difficulte) {
+    const cartesTirables = Array.isArray(cartes)
+      ? cartes.filter(function (carte) { return !carte.ajoutObligatoire; })
+      : [];
+    if (cartesTirables.length < CARTES_PAR_SPRINT) {
       throw new Error("Le backlog doit contenir au moins quatre tickets.");
     }
     if (!Array.isArray(evenements) || evenements.length < NOMBRE_SPRINTS - 1) {
@@ -62,22 +76,31 @@
     if (!Array.isArray(actionsKaizen) || actionsKaizen.length !== 3) {
       throw new Error("La rétrospective doit proposer exactement trois actions Kaizen.");
     }
+    if (difficulte && difficulte !== "startup" && difficulte !== "crise") {
+      throw new Error("Le mode de difficulté doit être « startup » ou « crise ».");
+    }
 
     const sourceAleatoire = aleatoire || Math.random;
+    const mode = difficulte || "startup";
+    const jaugesInitiales = mode === "crise" ? JAUGES_CRISE : JAUGES_STARTUP;
 
     return {
       sprint: 1,
       nombreSprints: NOMBRE_SPRINTS,
       capaciteEquipe: CAPACITE_PAR_SPRINT,
+      difficulte: mode,
       jauges: {
-        client: JAUGES_INITIALES.client,
-        qualite: JAUGES_INITIALES.qualite,
-        equipe: JAUGES_INITIALES.equipe
+        client: jaugesInitiales.client,
+        qualite: jaugesInitiales.qualite,
+        equipe: jaugesInitiales.equipe
       },
-      poolCartes: cartes.slice(),
+      poolCartes: cartesTirables.slice(),
+      carteBugCritique: cartes.find(function (carte) {
+        return carte.id === "bug-critique-bloquant";
+      }) || null,
       evenementsDisponibles: evenements.slice(),
       actionsKaizen: actionsKaizen.slice(),
-      cartesDisponibles: tirerCartes(cartes, sourceAleatoire),
+      cartesDisponibles: tirerCartes(cartesTirables, sourceAleatoire),
       cartesSelectionnees: [],
       evenementEnCours: null,
       journal: [],
@@ -144,7 +167,18 @@
     return Math.max(0, Math.min(100, valeur));
   }
 
-  function evaluerCausesDefaite(jauges) {
+  function calculerCapaciteSprint(jauges, aleatoire) {
+    const capaciteDette = jauges.qualite < 35 ? 7 : CAPACITE_PAR_SPRINT;
+    if (jauges.equipe >= 35) {
+      return capaciteDette;
+    }
+
+    const tirage = Math.max(0, Math.min(0.999999, aleatoire()));
+    // Quand dette et burn-out se cumulent, la pénalité la plus forte prévaut.
+    return Math.min(capaciteDette, 6 + Math.floor(tirage * 4));
+  }
+
+  function evaluerCausesDefaite(jauges, verifierContrat) {
     const causes = [];
 
     if (jauges.client <= 0) {
@@ -168,12 +202,19 @@
         description: "Le moral est tombé à 0 % : le collectif est épuisé et ne peut plus poursuivre."
       });
     }
+    if (verifierContrat && causes.length === 0 && jauges.client < 65) {
+      causes.push({
+        jauge: "client",
+        titre: "Échec commercial : produit insuffisant à l’échéance",
+        description: "Après le Sprint 4, la satisfaction client doit atteindre au moins 65 % pour signer le contrat."
+      });
+    }
 
     return causes;
   }
 
-  function terminerSiNecessaire(partie, jauges, journal) {
-    const causesFin = evaluerCausesDefaite(jauges);
+  function terminerSiNecessaire(partie, jauges, journal, verifierContrat) {
+    const causesFin = evaluerCausesDefaite(jauges, verifierContrat);
 
     if (causesFin.length > 0) {
       return Object.assign({}, partie, {
@@ -189,7 +230,7 @@
     return null;
   }
 
-  function executerSprint(partie) {
+  function executerSprint(partie, aleatoire) {
     if (partie.terminee || partie.phase !== "planification") {
       return { partie: partie, erreur: "Le sprint ne peut pas être exécuté à cette étape." };
     }
@@ -197,33 +238,84 @@
       return { partie: partie, erreur: "Sélectionnez au moins un ticket avant d’exécuter le sprint." };
     }
 
-    const effets = { client: 0, qualite: 0, equipe: 0 };
-    partie.cartesSelectionnees.forEach(function (carte) {
-      Object.keys(effets).forEach(function (nomJauge) {
-        effets[nomJauge] += carte.effets[nomJauge];
+    const sourceAleatoire = aleatoire || Math.random;
+    const effetsCartes = { client: 0, qualite: 0, equipe: 0 };
+    const cartesResolues = partie.cartesSelectionnees.map(function (carte) {
+      let effetsCarte = carte.effets;
+      let risque = null;
+
+      if (carte.risque) {
+        const tirage = Math.max(0, Math.min(0.999999, sourceAleatoire()));
+        const de = Math.floor(tirage * 100) + 1;
+        const succes = de <= carte.risque.probabiliteSucces;
+        effetsCarte = succes ? carte.risque.effetsSucces : carte.risque.effetsEchec;
+        risque = {
+          de: de,
+          probabiliteSucces: carte.risque.probabiliteSucces,
+          succes: succes,
+          effets: Object.assign({}, effetsCarte)
+        };
+      }
+
+      Object.keys(effetsCartes).forEach(function (nomJauge) {
+        effetsCartes[nomJauge] += effetsCarte[nomJauge];
       });
+
+      return {
+        id: carte.id,
+        titre: carte.titre,
+        points: carte.points,
+        effets: Object.assign({}, effetsCarte),
+        risque: risque
+      };
     });
 
+    const comboActif = partie.cartesSelectionnees.some(function (carte) {
+      return (carte.tags || []).includes("developpement");
+    }) && partie.cartesSelectionnees.some(function (carte) {
+      return (carte.tags || []).includes("qualite");
+    });
+    const bonusCombo = comboActif
+      ? { client: 5, qualite: 0, equipe: 5 }
+      : { client: 0, qualite: 0, equipe: 0 };
+    const carteBloquante = partie.cartesDisponibles.find(function (carte) {
+      return partie.carteBugCritique && carte.id === partie.carteBugCritique.id;
+    });
+    const bugTraite = carteBloquante && partie.cartesSelectionnees.some(function (carte) {
+      return carte.id === carteBloquante.id;
+    });
+    const penaliteBug = carteBloquante && !bugTraite
+      ? Object.assign({}, CARTES_BLOQUANTES)
+      : { client: 0 };
+    const erosion = partie.difficulte === "crise"
+      ? { client: -18, qualite: 0, equipe: -13 }
+      : { client: -8, qualite: 0, equipe: -5 };
+    const effets = {
+      client: effetsCartes.client + bonusCombo.client + penaliteBug.client + erosion.client,
+      qualite: effetsCartes.qualite + bonusCombo.qualite + erosion.qualite,
+      equipe: effetsCartes.equipe + bonusCombo.equipe + erosion.equipe
+    };
     const jaugesApres = appliquerEffets(partie.jauges, effets);
     const entreeJournal = {
       type: "sprint",
       sprint: partie.sprint,
       capaciteEquipe: partie.capaciteEquipe,
       pointsDepenses: calculerPointsSelectionnes(partie),
-      tickets: partie.cartesSelectionnees.map(function (carte) {
-        return {
-          id: carte.id,
-          titre: carte.titre,
-          points: carte.points,
-          effets: Object.assign({}, carte.effets)
-        };
-      }),
+      tickets: cartesResolues,
       effets: effets,
+      bonusCombo: comboActif ? bonusCombo : null,
+      bugCritique: carteBloquante ? {
+        traite: Boolean(bugTraite),
+        penaliteClient: penaliteBug.client
+      } : null,
+      erosion: erosion,
+      difficulte: partie.difficulte,
       jaugesAvant: Object.assign({}, partie.jauges),
       jaugesApres: jaugesApres
     };
     const journal = partie.journal.concat(entreeJournal);
-    const defaite = terminerSiNecessaire(partie, jaugesApres, journal);
+    const dernierSprint = partie.sprint === partie.nombreSprints;
+    const defaite = terminerSiNecessaire(partie, jaugesApres, journal, dernierSprint);
 
     if (defaite) {
       return { partie: defaite, erreur: null };
@@ -253,6 +345,16 @@
     };
   }
 
+  function ajouterCarteBloquante(cartes, carte, jauges) {
+    if (!carte || jauges.qualite >= 35 || cartes.some(function (element) {
+      return element.id === carte.id;
+    })) {
+      return cartes;
+    }
+
+    return cartes.concat(carte);
+  }
+
   function choisirActionKaizen(partie, identifiantAction, aleatoire) {
     if (partie.terminee || partie.phase !== "retrospective") {
       return { partie: partie, erreur: "La rétrospective n’est pas ouverte." };
@@ -276,13 +378,20 @@
       jaugesApres: jaugesApresBonus
     };
     const tirageEvenement = tirerEvenement(partie.evenementsDisponibles, sourceAleatoire);
+    const cartesDisponibles = tirerCartes(partie.poolCartes, sourceAleatoire);
+    const jauges = jaugesApresBonus;
+    const capaciteEquipe = tirageEvenement.evenement
+      ? CAPACITE_PAR_SPRINT
+      : calculerCapaciteSprint(jauges, sourceAleatoire);
 
     return {
       partie: Object.assign({}, partie, {
         sprint: partie.sprint + 1,
-        capaciteEquipe: CAPACITE_PAR_SPRINT,
+        capaciteEquipe: capaciteEquipe,
         jauges: jaugesApresBonus,
-        cartesDisponibles: tirerCartes(partie.poolCartes, sourceAleatoire),
+        cartesDisponibles: tirageEvenement.evenement
+          ? cartesDisponibles
+          : ajouterCarteBloquante(cartesDisponibles, partie.carteBugCritique, jauges),
         cartesSelectionnees: [],
         evenementsDisponibles: tirageEvenement.evenementsRestants,
         evenementEnCours: tirageEvenement.evenement,
@@ -295,7 +404,7 @@
     };
   }
 
-  function resoudreEvenement(partie, identifiantChoix) {
+  function resoudreEvenement(partie, identifiantChoix, aleatoire) {
     if (partie.terminee || partie.phase !== "evenement" || !partie.evenementEnCours) {
       return { partie: partie, erreur: "Aucun aléa n’attend de décision." };
     }
@@ -308,9 +417,11 @@
     }
 
     const jaugesApres = appliquerEffets(partie.jauges, choix.effets);
+    const sourceAleatoire = aleatoire || Math.random;
+    const capaciteAvant = calculerCapaciteSprint(jaugesApres, sourceAleatoire);
     const capaciteApres = Math.max(0, Math.min(
       CAPACITE_PAR_SPRINT,
-      partie.capaciteEquipe + choix.variationCapacite
+      capaciteAvant + choix.variationCapacite
     ));
     const entreeJournal = {
       type: "evenement",
@@ -320,7 +431,7 @@
       effets: Object.assign({}, choix.effets),
       jaugesAvant: Object.assign({}, partie.jauges),
       jaugesApres: jaugesApres,
-      capaciteAvant: partie.capaciteEquipe,
+      capaciteAvant: capaciteAvant,
       capaciteApres: capaciteApres
     };
     const journal = partie.journal.concat(entreeJournal);
@@ -340,6 +451,11 @@
       partie: Object.assign({}, partie, {
         jauges: jaugesApres,
         capaciteEquipe: capaciteApres,
+        cartesDisponibles: ajouterCarteBloquante(
+          partie.cartesDisponibles,
+          partie.carteBugCritique,
+          jaugesApres
+        ),
         evenementEnCours: null,
         journal: journal,
         phase: "planification"

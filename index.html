@@ -19,10 +19,14 @@
       <span class="identite-symbole" aria-hidden="true">S</span>
       <span>Sprint <strong>Survivor</strong></span>
     </a>
-    <p class="etiquette-haute">Une aventure agile en 4 sprints</p>
+    <div class="actions-hautes">
+      <p class="etiquette-haute">Une aventure agile en 4 sprints</p>
+      <button id="bouton-son" class="bouton-son" type="button" aria-pressed="false">♫ Son : OFF</button>
+    </div>
   </header>
 
   <main id="contenu">
+    <div id="retour-sprint" class="retour-sprint" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <section id="ecran-accueil" class="ecran ecran-accueil" aria-labelledby="titre-accueil">
       <div class="accueil-contenu">
         <p class="surtitre"><span class="point-surtitre" aria-hidden="true"></span> Le défi commence ici</p>
@@ -36,10 +40,20 @@
           <li><span class="pastille pastille-qualite" aria-hidden="true"></span>Qualité technique</li>
           <li><span class="pastille pastille-equipe" aria-hidden="true"></span>Moral de l’équipe</li>
         </ul>
+        <label class="selecteur-difficulte" for="difficulte-partie">
+          <span>Choisissez votre campagne</span>
+          <select id="difficulte-partie" aria-describedby="description-difficulte">
+            <option value="startup">Startup (Normal)</option>
+            <option value="crise">Grand Groupe en crise (Difficile)</option>
+          </select>
+        </label>
+        <p id="description-difficulte" class="description-difficulte" aria-live="polite">
+          Départ à 50 % · érosion de 8 % Client et 5 % Moral à chaque sprint.
+        </p>
         <button id="bouton-nouvelle-partie" class="bouton-principal" type="button">
           Nouvelle partie <span aria-hidden="true">→</span>
         </button>
-        <p class="note-accueil">Une partie dure 4 sprints. Prêt·e à relever le défi&nbsp;?</p>
+        <p class="note-accueil">Quatre sprints pour signer le contrat : terminez avec au moins 65 % de satisfaction client.</p>
       </div>
       <div class="illustration-accueil" aria-hidden="true">
         <div class="illustration-halo"></div>
@@ -56,7 +70,7 @@
       </div>
     </section>
 
-    <section class="section-regles" aria-labelledby="titre-regles">
+    <section id="ecran-regles" class="section-regles" aria-labelledby="titre-regles">
       <div class="titre-section titre-regles">
         <div>
           <p class="surtitre">Comment jouer</p>
@@ -68,7 +82,7 @@
         <article class="carte-etape">
           <span class="numero-etape" aria-hidden="true">01</span>
           <h3>Choisir le travail</h3>
-          <p>Sélectionnez des tickets sans dépasser les 10 points de capacité du sprint.</p>
+          <p>Sélectionnez des tickets sans dépasser la capacité affichée pour ce sprint.</p>
         </article>
         <article class="carte-etape">
           <span class="numero-etape" aria-hidden="true">02</span>
@@ -116,9 +130,13 @@
           <p class="surtitre">Votre projet logiciel</p>
           <h1 id="titre-plateau" tabindex="-1">Sprint <span id="numero-sprint">1</span><span class="separateur-sprint">/</span><span id="total-sprints">4</span></h1>
         </div>
-        <div class="capacite" aria-label="Capacité de l’équipe">
-          <span class="capacite-icone" aria-hidden="true">◈</span>
-          <span><strong id="capacite-equipe">10</strong><small>points de capacité</small></span>
+        <div class="bloc-capacite">
+          <div class="capacite" aria-label="Capacité de l’équipe">
+            <span class="capacite-icone" aria-hidden="true">◈</span>
+            <span><strong id="capacite-equipe">10</strong><small>points de capacité</small></span>
+          </div>
+          <span id="mode-partie" class="mode-partie"></span>
+          <span id="etat-capacite" class="etat-capacite" hidden></span>
         </div>
       </div>
 
@@ -128,7 +146,7 @@
             <p class="surtitre">État du projet</p>
             <h2 id="titre-jauges">Gardez l’équilibre</h2>
           </div>
-          <span class="etiquette-info">Ne laissez aucune jauge tomber à zéro</span>
+          <span class="etiquette-info">Jauges &gt; 0 · Client ≥ 65 % pour signer après le Sprint 4</span>
         </div>
         <div class="grille-jauges">
           <article class="carte-jauge jauge-client">
@@ -142,7 +160,10 @@
               </div>
               <strong class="valeur-jauge" id="valeur-client">50<span>%</span></strong>
             </div>
-            <progress id="jauge-client" max="100" value="50" aria-label="Satisfaction client : 50 %">50 %</progress>
+            <div class="barre-vie">
+              <progress id="jauge-client" max="100" value="50" aria-label="Satisfaction client : 50 %">50 %</progress>
+              <span class="jauge-segmentation" aria-hidden="true"></span>
+            </div>
           </article>
           <article class="carte-jauge jauge-qualite">
             <div class="jauge-entete">
@@ -155,7 +176,10 @@
               </div>
               <strong class="valeur-jauge" id="valeur-qualite">50<span>%</span></strong>
             </div>
-            <progress id="jauge-qualite" max="100" value="50" aria-label="Qualité technique : 50 %">50 %</progress>
+            <div class="barre-vie">
+              <progress id="jauge-qualite" max="100" value="50" aria-label="Qualité technique : 50 %">50 %</progress>
+              <span class="jauge-segmentation" aria-hidden="true"></span>
+            </div>
           </article>
           <article class="carte-jauge jauge-equipe">
             <div class="jauge-entete">
@@ -168,7 +192,10 @@
               </div>
               <strong class="valeur-jauge" id="valeur-equipe">50<span>%</span></strong>
             </div>
-            <progress id="jauge-equipe" max="100" value="50" aria-label="Moral de l’équipe : 50 %">50 %</progress>
+            <div class="barre-vie">
+              <progress id="jauge-equipe" max="100" value="50" aria-label="Moral de l’équipe : 50 %">50 %</progress>
+              <span class="jauge-segmentation" aria-hidden="true"></span>
+            </div>
           </article>
         </div>
       </section>

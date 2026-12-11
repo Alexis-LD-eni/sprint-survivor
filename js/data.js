@@ -6,6 +6,7 @@ window.DonneesJeu = Object.freeze({
       titre: "Développer une fonctionnalité client prioritaire",
       description: "Livrer le besoin le plus important pour les utilisateurs, même si cela laisse moins de temps au soin technique.",
       categorie: "Valeur client",
+      tags: Object.freeze(["developpement"]),
       points: 4,
       effets: Object.freeze({ client: 15, qualite: -5, equipe: 0 })
     }),
@@ -14,6 +15,7 @@ window.DonneesJeu = Object.freeze({
       titre: "Écrire les tests automatisés et refactorer",
       description: "Sécuriser le comportement du produit tout en améliorant la structure du code.",
       categorie: "Qualité",
+      tags: Object.freeze(["qualite"]),
       points: 3,
       effets: Object.freeze({ client: 0, qualite: 15, equipe: 5 })
     }),
@@ -22,6 +24,7 @@ window.DonneesJeu = Object.freeze({
       titre: "Livrer en urgence sans tests (Feature Rush)",
       description: "Gagner rapidement en valeur visible, au prix d’un risque accru de régressions et de pression sur l’équipe.",
       categorie: "Raccourci risqué",
+      tags: Object.freeze(["developpement"]),
       points: 3,
       effets: Object.freeze({ client: 20, qualite: -20, equipe: -10 })
     }),
@@ -38,6 +41,7 @@ window.DonneesJeu = Object.freeze({
       titre: "Corriger la dette technique critique",
       description: "Résorber un point de fragilité qui ralentit les changements et menace la stabilité.",
       categorie: "Qualité",
+      tags: Object.freeze(["qualite"]),
       points: 4,
       effets: Object.freeze({ client: 0, qualite: 20, equipe: 0 })
     }),
@@ -54,6 +58,7 @@ window.DonneesJeu = Object.freeze({
       titre: "Simplifier le parcours d’inscription",
       description: "Réduire les frictions dans un parcours utilisé par les nouveaux clients.",
       categorie: "Expérience client",
+      tags: Object.freeze(["developpement"]),
       points: 3,
       effets: Object.freeze({ client: 10, qualite: 0, equipe: 5 })
     }),
@@ -62,8 +67,33 @@ window.DonneesJeu = Object.freeze({
       titre: "Corriger un bug signalé en production",
       description: "Rétablir un comportement attendu et ajouter une vérification pour éviter sa réapparition.",
       categorie: "Fiabilité",
+      tags: Object.freeze(["qualite"]),
       points: 3,
       effets: Object.freeze({ client: 5, qualite: 10, equipe: 0 })
+    }),
+    Object.freeze({
+      id: "deploiement-vendredi",
+      titre: "Déploiement vendredi soir",
+      description: "Déployer avant le week-end : 60 % de chance de gagner la confiance du marché, 40 % de risque de crash en production.",
+      categorie: "Risque calculé",
+      tags: Object.freeze(["developpement"]),
+      points: 3,
+      effets: Object.freeze({ client: 0, qualite: 0, equipe: 0 }),
+      risque: Object.freeze({
+        probabiliteSucces: 60,
+        effetsSucces: Object.freeze({ client: 25, qualite: 0, equipe: 0 }),
+        effetsEchec: Object.freeze({ client: -15, qualite: -25, equipe: 0 })
+      })
+    }),
+    Object.freeze({
+      id: "bug-critique-bloquant",
+      titre: "Bug Critique Bloquant",
+      description: "Cette carte apparaît quand la qualité passe sous 35 %. Dépensez 3 points pour éviter une perte de 20 % de satisfaction client.",
+      categorie: "Obligation critique",
+      tags: Object.freeze(["qualite"]),
+      points: 3,
+      ajoutObligatoire: true,
+      effets: Object.freeze({ client: 0, qualite: 0, equipe: 0 })
     })
   ]),
   cartesEvenements: Object.freeze([

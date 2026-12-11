@@ -5,18 +5,112 @@
   let partieEnCours = null;
 
   const ecranAccueil = document.getElementById("ecran-accueil");
+  const ecranRegles = document.getElementById("ecran-regles");
   const plateauJeu = document.getElementById("plateau-jeu");
   const ecranFin = document.getElementById("ecran-fin");
   const boutonNouvellePartie = document.getElementById("bouton-nouvelle-partie");
   const boutonRejouer = document.getElementById("bouton-rejouer");
+  const boutonSon = document.getElementById("bouton-son");
   const boutonExecuterSprint = document.getElementById("bouton-executer-sprint");
+  const selecteurDifficulte = document.getElementById("difficulte-partie");
+  const descriptionDifficulte = document.getElementById("description-difficulte");
   const statutSelection = document.getElementById("statut-selection");
   const zoneCartes = document.getElementById("zone-cartes");
+  const retourSprint = document.getElementById("retour-sprint");
   const modaleEvenement = document.getElementById("modale-evenement");
   const modaleRetrospective = document.getElementById("modale-retrospective");
   const choixEvenement = document.getElementById("choix-evenement");
   const choixRetrospective = document.getElementById("choix-retrospective");
   const minuteriesJauges = new WeakMap();
+  let contexteAudio = null;
+  let sonActif = false;
+  let minuterieRetour = null;
+  let minuterieCombo = null;
+  let minuterieSecousse = null;
+  let minuterieFin = null;
+
+  function actualiserBoutonSon() {
+    boutonSon.textContent = sonActif ? "♫ Son : ON" : "♫ Son : OFF";
+    boutonSon.setAttribute("aria-pressed", String(sonActif));
+    boutonSon.classList.toggle("son-actif", sonActif);
+  }
+
+  function basculerSon() {
+    if (sonActif) {
+      sonActif = false;
+      actualiserBoutonSon();
+      return;
+    }
+
+    const ConstructeurAudio = global.AudioContext || global.webkitAudioContext;
+    if (!ConstructeurAudio) {
+      boutonSon.disabled = true;
+      boutonSon.textContent = "Son indisponible";
+      boutonSon.title = "Ce navigateur ne prend pas en charge l’API Web Audio.";
+      return;
+    }
+
+    try {
+      if (!contexteAudio) {
+        contexteAudio = new ConstructeurAudio();
+      }
+      sonActif = true;
+      boutonSon.title = "";
+      actualiserBoutonSon();
+      if (contexteAudio.state === "suspended") {
+        contexteAudio.resume().catch(function () {
+          sonActif = false;
+          actualiserBoutonSon();
+          boutonSon.title = "Le navigateur n’a pas autorisé la lecture audio.";
+        });
+      }
+    } catch (erreur) {
+      sonActif = false;
+      actualiserBoutonSon();
+      boutonSon.title = "Impossible d’activer l’audio : " + erreur.message;
+    }
+  }
+
+  function jouerSon(type) {
+    if (!sonActif || !contexteAudio) {
+      return;
+    }
+
+    const sons = {
+      carte: [{ frequence: 660, delai: 0, duree: 0.045, forme: "square" }],
+      alerte: [
+        { frequence: 165, delai: 0, duree: 0.18, forme: "triangle" },
+        { frequence: 110, delai: 0.16, duree: 0.24, forme: "triangle" }
+      ],
+      combo: [
+        { frequence: 523, delai: 0, duree: 0.12, forme: "triangle" },
+        { frequence: 659, delai: 0.11, duree: 0.13, forme: "triangle" },
+        { frequence: 784, delai: 0.23, duree: 0.2, forme: "triangle" }
+      ],
+      victoire: [
+        { frequence: 392, delai: 0, duree: 0.16, forme: "triangle" },
+        { frequence: 494, delai: 0.14, duree: 0.16, forme: "triangle" },
+        { frequence: 587, delai: 0.28, duree: 0.16, forme: "triangle" },
+        { frequence: 784, delai: 0.42, duree: 0.3, forme: "triangle" }
+      ]
+    };
+    const instant = contexteAudio.currentTime;
+
+    sons[type].forEach(function (note) {
+      const oscillateur = contexteAudio.createOscillator();
+      const volume = contexteAudio.createGain();
+      const debut = instant + note.delai;
+      oscillateur.type = note.forme;
+      oscillateur.frequency.setValueAtTime(note.frequence, debut);
+      volume.gain.setValueAtTime(0.0001, debut);
+      volume.gain.exponentialRampToValueAtTime(0.055, debut + 0.012);
+      volume.gain.exponentialRampToValueAtTime(0.0001, debut + note.duree);
+      oscillateur.connect(volume);
+      volume.connect(contexteAudio.destination);
+      oscillateur.start(debut);
+      oscillateur.stop(debut + note.duree + 0.01);
+    });
+  }
 
   function formaterEffets(effets) {
     const nomsJauges = {
@@ -79,7 +173,20 @@
     description.className = "description-carte";
     description.textContent = ticket.description;
 
-    bouton.append(entete, titre, description, creerEtiquettesEffets(ticket.effets));
+    bouton.append(entete, titre, description);
+    if (ticket.risque) {
+      const badgeRisque = document.createElement("span");
+      badgeRisque.className = "badge-risque";
+      badgeRisque.textContent = "🎲 " + ticket.risque.probabiliteSucces + " % de réussite";
+      bouton.append(badgeRisque);
+    }
+    if (ticket.ajoutObligatoire) {
+      const badgeBloquant = document.createElement("span");
+      badgeBloquant.className = "badge-bloquant";
+      badgeBloquant.textContent = "Obligatoire dans la main";
+      bouton.append(badgeBloquant);
+    }
+    bouton.append(creerEtiquettesEffets(ticket.effets));
     return bouton;
   }
 
@@ -106,7 +213,28 @@
   function afficherJauges(partie) {
     document.getElementById("numero-sprint").textContent = String(partie.sprint);
     document.getElementById("total-sprints").textContent = String(partie.nombreSprints);
-    document.getElementById("capacite-equipe").textContent = String(partie.capaciteEquipe);
+    const capaciteEnAttente = partie.phase === "evenement";
+    document.getElementById("capacite-equipe").textContent = capaciteEnAttente
+      ? "—"
+      : String(partie.capaciteEquipe);
+    document.querySelector(".capacite small").textContent = capaciteEnAttente
+      ? "après l’aléa"
+      : "points de capacité";
+    document.getElementById("mode-partie").textContent = partie.difficulte === "crise"
+      ? "Grand Groupe en crise · Difficile"
+      : "Startup · Normal";
+    const alertesCapacite = [];
+    if (partie.cartesDisponibles.some(function (carte) {
+      return carte.id === "bug-critique-bloquant";
+    })) {
+      alertesCapacite.push("Bugs en production · dette technique active");
+    }
+    if (partie.jauges.equipe < 35) {
+      alertesCapacite.push("Burn-out · vélocité instable");
+    }
+    const etatCapacite = document.getElementById("etat-capacite");
+    etatCapacite.textContent = alertesCapacite.join(" · ");
+    etatCapacite.hidden = alertesCapacite.length === 0;
 
     mettreAJourJauge("client", partie.jauges.client, "Satisfaction client");
     mettreAJourJauge("qualite", partie.jauges.qualite, "Qualité technique");
@@ -122,9 +250,12 @@
     jauge.textContent = valeur + " %";
     jauge.setAttribute("aria-label", libelle + " : " + valeur + " %");
     valeurJauge.firstChild.textContent = String(valeur);
+    const carteJauge = jauge.closest(".carte-jauge");
+    carteJauge.classList.remove("niveau-vert", "niveau-orange", "niveau-critique");
+    carteJauge.classList.add(valeur < 30 ? "niveau-critique" : valeur < 60 ? "niveau-orange" : "niveau-vert");
 
     if (ancienneValeur !== valeur) {
-      animerVariationJauge(jauge.closest(".carte-jauge"), valeur > ancienneValeur ? "jauge-hausse" : "jauge-baisse");
+      animerVariationJauge(carteJauge, valeur > ancienneValeur ? "jauge-hausse" : "jauge-baisse");
     }
   }
 
@@ -188,6 +319,13 @@
     return entete;
   }
 
+  function creerNoteJournal(texte, classe) {
+    const note = document.createElement("p");
+    note.className = classe;
+    note.textContent = texte;
+    return note;
+  }
+
   function creerEntreeJournal(entree) {
     const element = document.createElement("li");
     element.className = "journal-entree journal-" + entree.type;
@@ -198,9 +336,39 @@
       tickets.textContent = entree.tickets.map(function (ticket) {
         return ticket.titre;
       }).join(" · ");
+      element.append(creerEnteteJournal(
+        "Sprint " + entree.sprint,
+        entree.pointsDepenses + "/" + entree.capaciteEquipe + " pts"
+      ), tickets);
+      entree.tickets.filter(function (ticket) {
+        return ticket.risque;
+      }).forEach(function (ticket) {
+        element.append(creerNoteJournal(
+          "🎲 D100 " + ticket.risque.de + " · "
+            + (ticket.risque.succes ? "Déploiement réussi" : "Crash en production"),
+          ticket.risque.succes ? "journal-risque reussi" : "journal-risque echoue"
+        ));
+      });
+      if (entree.bonusCombo) {
+        element.append(creerNoteJournal(
+          "COMBO ! Definition of Done respectée · Client +5 % · Moral +5 %",
+          "journal-combo"
+        ));
+      }
+      if (entree.bugCritique) {
+        element.append(creerNoteJournal(
+          entree.bugCritique.traite
+            ? "Bug critique traité : la perte de 20 % Client est évitée."
+            : "Bug critique ignoré : Client -20 %.",
+          entree.bugCritique.traite ? "journal-bonus" : "journal-risque echoue"
+        ));
+      }
       element.append(
-        creerEnteteJournal("Sprint " + entree.sprint, entree.pointsDepenses + "/" + entree.capaciteEquipe + " pts"),
-        tickets,
+        creerNoteJournal(
+          "Érosion " + (entree.difficulte === "crise" ? "crise" : "marché et fatigue")
+            + " : Client " + entree.erosion.client + " % · Moral " + entree.erosion.equipe + " %.",
+          "journal-erosion"
+        ),
         creerResumeJauges(entree.jaugesAvant, entree.jaugesApres)
       );
       return element;
@@ -257,6 +425,102 @@
     journal.replaceChildren.apply(journal, entrees);
   }
 
+  function animerChangementsSprint(entree) {
+    let secousseNecessaire = false;
+    [
+      ["client", "jauge-client"],
+      ["qualite", "jauge-qualite"],
+      ["equipe", "jauge-equipe"]
+    ].forEach(function (indicateur) {
+      const nom = indicateur[0];
+      const variation = entree.jaugesApres[nom] - entree.jaugesAvant[nom];
+      if (variation === 0) {
+        return;
+      }
+
+      const carteJauge = document.getElementById(indicateur[1]).closest(".carte-jauge");
+      const nombre = document.createElement("span");
+      nombre.className = "nombre-flottant " + (variation > 0 ? "nombre-positif" : "nombre-negatif");
+      nombre.textContent = (variation > 0 ? "+" : "") + variation + "%";
+      nombre.setAttribute("aria-hidden", "true");
+      carteJauge.append(nombre);
+      global.setTimeout(function () { nombre.remove(); }, 1100);
+
+      if (variation < -15) {
+        secousseNecessaire = true;
+      }
+    });
+
+    if (secousseNecessaire) {
+      plateauJeu.classList.remove("plateau-secoue");
+      global.requestAnimationFrame(function () {
+        plateauJeu.classList.add("plateau-secoue");
+      });
+      global.clearTimeout(minuterieSecousse);
+      minuterieSecousse = global.setTimeout(function () {
+        plateauJeu.classList.remove("plateau-secoue");
+      }, 520);
+    }
+
+    if (entree.bonusCombo) {
+      plateauJeu.classList.add("combo-declenche");
+      global.clearTimeout(minuterieCombo);
+      minuterieCombo = global.setTimeout(function () {
+        plateauJeu.classList.remove("combo-declenche");
+      }, 2100);
+    }
+  }
+
+  function afficherRetourSprint(entree) {
+    global.clearTimeout(minuterieRetour);
+    const contenu = [];
+    entree.tickets.filter(function (ticket) {
+      return ticket.risque;
+    }).forEach(function (ticket) {
+      const resultatDe = document.createElement("div");
+      resultatDe.className = "resultat-de " + (ticket.risque.succes ? "de-reussi" : "de-echoue");
+      const de = document.createElement("span");
+      de.className = "face-de";
+      de.setAttribute("aria-hidden", "true");
+      de.textContent = String(ticket.risque.de);
+      const detail = document.createElement("span");
+      detail.className = "detail-de";
+      const etiquette = document.createElement("small");
+      etiquette.textContent = "JET DE D100";
+      const resultat = document.createElement("strong");
+      resultat.textContent = ticket.risque.succes
+        ? "Déploiement réussi · +25 % Client"
+        : "Crash en production · -25 % Qualité, -15 % Client";
+      detail.append(etiquette, resultat);
+      resultatDe.append(de, detail);
+      contenu.push(resultatDe);
+    });
+
+    if (entree.bonusCombo) {
+      const combo = document.createElement("strong");
+      combo.className = "retour-combo";
+      combo.textContent = "COMBO ! Definition of Done respectée · +5 % Client · +5 % Moral";
+      contenu.push(combo);
+    }
+
+    if (contenu.length === 0) {
+      retourSprint.hidden = true;
+      retourSprint.replaceChildren();
+      return;
+    }
+
+    retourSprint.replaceChildren.apply(retourSprint, contenu);
+    retourSprint.hidden = false;
+    retourSprint.classList.remove("retour-actif");
+    global.requestAnimationFrame(function () {
+      retourSprint.classList.add("retour-actif");
+    });
+    minuterieRetour = global.setTimeout(function () {
+      retourSprint.classList.remove("retour-actif");
+      retourSprint.hidden = true;
+    }, 2800);
+  }
+
   function afficherPartie(partie) {
     afficherJauges(partie);
     afficherCartes(partie);
@@ -305,6 +569,7 @@
       return bouton;
     });
     choixEvenement.replaceChildren.apply(choixEvenement, boutons);
+    jouerSon("alerte");
     modaleEvenement.showModal();
   }
 
@@ -335,8 +600,10 @@
         + "la satisfaction client, la qualité technique et le moral de l’équipe.";
       icone.textContent = "✦";
       ecranFin.classList.remove("fin-defaite");
+      ecranFin.classList.remove("fin-secousse");
       afficherDiagnostic(global.MoteurJeu.diagnostiquerManagement(partie));
       diagnosticVictoire.hidden = false;
+      jouerSon("victoire");
     } else {
       titre.textContent = "Game Over — projet à l’arrêt";
       message.textContent = "Défaite au Sprint " + partie.sprint + " : "
@@ -346,6 +613,19 @@
       icone.textContent = "!";
       ecranFin.classList.add("fin-defaite");
       diagnosticVictoire.hidden = true;
+      jouerSon("alerte");
+      const dernierBilan = partie.journal.slice().reverse().find(function (entree) {
+        return entree.jaugesAvant && entree.jaugesApres;
+      });
+      const perteImportante = dernierBilan && ["client", "qualite", "equipe"].some(function (nom) {
+        return dernierBilan.jaugesApres[nom] - dernierBilan.jaugesAvant[nom] < -15;
+      });
+      if (perteImportante) {
+        ecranFin.classList.remove("fin-secousse");
+        global.requestAnimationFrame(function () { ecranFin.classList.add("fin-secousse"); });
+        global.clearTimeout(minuterieFin);
+        minuterieFin = global.setTimeout(function () { ecranFin.classList.remove("fin-secousse"); }, 520);
+      }
     }
 
     ecranAccueil.hidden = true;
@@ -385,6 +665,12 @@
     conteneur.replaceChildren.apply(conteneur, indicateurs);
   }
 
+  function actualiserDescriptionDifficulte() {
+    descriptionDifficulte.textContent = selecteurDifficulte.value === "crise"
+      ? "Départ à 40 % · érosion de crise : 18 % Client et 13 % Moral à chaque sprint."
+      : "Départ à 50 % · érosion de 8 % Client et 5 % Moral à chaque sprint.";
+  }
+
   function demarrerNouvellePartie() {
     if (modaleEvenement.open) {
       modaleEvenement.close();
@@ -393,12 +679,19 @@
       modaleRetrospective.close();
     }
 
+    global.clearTimeout(minuterieRetour);
+    retourSprint.hidden = true;
+    retourSprint.replaceChildren();
+    plateauJeu.classList.remove("combo-declenche", "plateau-secoue");
     partieEnCours = global.MoteurJeu.creerPartie(
       global.DonneesJeu.cartesTaches,
       global.DonneesJeu.evenementsAgiles,
-      global.DonneesJeu.actionsKaizen
+      global.DonneesJeu.actionsKaizen,
+      null,
+      selecteurDifficulte.value
     );
     ecranAccueil.hidden = true;
+    ecranRegles.hidden = true;
     ecranFin.hidden = true;
     document.getElementById("diagnostic-victoire").hidden = true;
     plateauJeu.hidden = false;
@@ -416,6 +709,7 @@
     partieEnCours = resultat.partie;
     afficherCartes(partieEnCours);
     afficherSelection(partieEnCours);
+    jouerSon("carte");
   }
 
   function resoudreSprint() {
@@ -426,11 +720,17 @@
     }
 
     partieEnCours = resultat.partie;
+    const entreeSprint = partieEnCours.journal[partieEnCours.journal.length - 1];
     afficherPartie(partieEnCours);
+    animerChangementsSprint(entreeSprint);
+    afficherRetourSprint(entreeSprint);
 
     if (partieEnCours.terminee) {
       afficherFin(partieEnCours);
     } else if (partieEnCours.phase === "retrospective") {
+      if (entreeSprint.bonusCombo) {
+        jouerSon("combo");
+      }
       afficherModaleRetrospective(partieEnCours);
     }
   }
@@ -461,6 +761,8 @@
     modaleEvenement.close();
     partieEnCours = resultat.partie;
     afficherPartie(partieEnCours);
+    const entreeEvenement = partieEnCours.journal[partieEnCours.journal.length - 1];
+    animerChangementsSprint(entreeEvenement);
 
     if (partieEnCours.terminee) {
       afficherFin(partieEnCours);
@@ -488,11 +790,14 @@
   boutonNouvellePartie.addEventListener("click", demarrerNouvellePartie);
   boutonRejouer.addEventListener("click", demarrerNouvellePartie);
   boutonExecuterSprint.addEventListener("click", resoudreSprint);
+  boutonSon.addEventListener("click", basculerSon);
+  selecteurDifficulte.addEventListener("change", actualiserDescriptionDifficulte);
   [modaleEvenement, modaleRetrospective].forEach(function (modale) {
     modale.addEventListener("cancel", function (evenement) {
       evenement.preventDefault();
     });
   });
+  actualiserDescriptionDifficulte();
 
   global.InterfaceJeu = Object.freeze({
     demarrerNouvellePartie: demarrerNouvellePartie
