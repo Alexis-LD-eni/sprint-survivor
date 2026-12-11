@@ -391,8 +391,10 @@ h1, h2, h3, p { margin-top: 0; }
 .journal-tickets { margin: 0.45rem 0; color: var(--encre-douce); font-size: 0.67rem; line-height: 1.5; }
 .journal-effets { display: grid; gap: 0.22rem; margin: 0; padding: 0; color: #59667b; font-size: 0.65rem; list-style: none; }
 
-.modale-evenement {
-  width: min(440px, calc(100% - 32px));
+.modale-evenement, .modale-retrospective {
+  width: min(580px, calc(100% - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   padding: 0;
   color: var(--encre);
   background: white;
@@ -400,12 +402,34 @@ h1, h2, h3, p { margin-top: 0; }
   border-radius: 20px;
   box-shadow: 0 25px 80px rgba(25, 36, 58, 0.22);
 }
-.modale-evenement::backdrop { background: rgba(25, 36, 58, 0.42); backdrop-filter: blur(3px); }
+.modale-evenement::backdrop, .modale-retrospective::backdrop { background: rgba(25, 36, 58, 0.48); backdrop-filter: blur(3px); }
 .modale-contenu { padding: 2rem; text-align: center; }
 .modale-icone { display: inline-grid; width: 48px; height: 48px; margin-bottom: 1.1rem; place-items: center; color: var(--violet); background: #f0efff; border-radius: 15px; }
 .modale-contenu h2 { margin-bottom: 0.6rem; font-size: 1.4rem; }
 .modale-contenu p:not(.surtitre) { color: var(--encre-douce); font-size: 0.9rem; line-height: 1.6; }
-.modale-contenu .bouton-principal { margin-top: 0.4rem; }
+.description-modale { max-width: 470px; margin: 0 auto 1.2rem; }
+.choix-modale { display: grid; gap: 0.75rem; }
+.choix-modale-item {
+  display: grid;
+  width: 100%;
+  gap: 0.55rem;
+  padding: 1rem;
+  color: var(--encre);
+  text-align: left;
+  background: #fbfcfe;
+  border: 1px solid var(--ligne);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+.choix-modale-item:hover { transform: translateY(-2px); background: #f7f6ff; border-color: #c8c0ff; box-shadow: 0 8px 20px rgba(34, 48, 77, 0.08); }
+.choix-modale-item:focus-visible { outline: 3px solid rgba(102, 86, 232, 0.38); outline-offset: 2px; }
+.titre-choix { font-size: 0.86rem; font-weight: 750; line-height: 1.4; }
+.description-choix { color: var(--encre-douce); font-size: 0.73rem; line-height: 1.5; }
+.choix-modale-item .effets-carte { margin-top: 0.1rem; }
+.instruction-modale { margin: 0.9rem 0 0; font-size: 0.72rem !important; }
+.icone-kaizen { color: var(--equipe); background: #e9f8f1; }
+.journal-bonus { margin: 0.4rem 0; color: #247e60; font-size: 0.66rem; font-weight: 700; line-height: 1.5; }
 
 .ecran-fin { min-height: 60vh; padding: 5rem 1rem; text-align: center; }
 .ecran-fin h1 { margin-bottom: 0.7rem; font-size: 2.4rem; }
@@ -441,6 +465,8 @@ h1, h2, h3, p { margin-top: 0; }
   .pied-page { align-items: flex-start; flex-direction: column; justify-content: center; gap: 0.25rem; min-height: 70px; }
   .barre-selection { align-items: stretch; flex-direction: column; }
   .bouton-executer { width: 100%; }
+  .modale-contenu { padding: 1.35rem; }
+  .modale-contenu h2 { font-size: 1.18rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

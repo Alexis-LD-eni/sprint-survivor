@@ -135,10 +135,21 @@
       <dialog id="modale-evenement" class="modale-evenement" aria-labelledby="titre-modale">
         <div class="modale-contenu">
           <span class="modale-icone" aria-hidden="true">✦</span>
-          <p class="surtitre">Événement agile</p>
+          <p class="surtitre">Aléa Agile · <span id="sprint-evenement">Sprint 2</span></p>
           <h2 id="titre-modale">Un imprévu survient</h2>
-          <p id="description-evenement">Les événements de sprint seront présentés ici.</p>
-          <button id="bouton-fermer-modale" class="bouton-principal" type="button">Continuer</button>
+          <p id="description-evenement" class="description-modale"></p>
+          <div id="choix-evenement" class="choix-modale" role="group" aria-label="Choisir une réponse à l’aléa"></div>
+          <p class="instruction-modale">Choisissez une réponse pour poursuivre le sprint.</p>
+        </div>
+      </dialog>
+
+      <dialog id="modale-retrospective" class="modale-retrospective" aria-labelledby="titre-retrospective">
+        <div class="modale-contenu">
+          <span class="modale-icone icone-kaizen" aria-hidden="true">↗</span>
+          <p class="surtitre">Rétrospective Kaizen · Sprint <span id="sprint-retrospective">1</span></p>
+          <h2 id="titre-retrospective">Une amélioration pour la suite</h2>
+          <p class="description-modale">Choisissez une action SMART. Son bonus s’appliquera automatiquement au début du prochain sprint.</p>
+          <div id="choix-retrospective" class="choix-modale choix-kaizen" role="group" aria-label="Choisir une action d’amélioration continue"></div>
         </div>
       </dialog>
     </section>

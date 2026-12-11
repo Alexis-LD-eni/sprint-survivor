@@ -12,8 +12,10 @@
   const boutonExecuterSprint = document.getElementById("bouton-executer-sprint");
   const statutSelection = document.getElementById("statut-selection");
   const zoneCartes = document.getElementById("zone-cartes");
-  const boutonFermerModale = document.getElementById("bouton-fermer-modale");
   const modaleEvenement = document.getElementById("modale-evenement");
+  const modaleRetrospective = document.getElementById("modale-retrospective");
+  const choixEvenement = document.getElementById("choix-evenement");
+  const choixRetrospective = document.getElementById("choix-retrospective");
 
   function formaterEffets(effets) {
     const nomsJauges = {
@@ -32,6 +34,20 @@
       });
   }
 
+  function creerEtiquettesEffets(effets) {
+    const liste = document.createElement("span");
+    liste.className = "effets-carte";
+
+    formaterEffets(effets).forEach(function (effet) {
+      const etiquette = document.createElement("span");
+      etiquette.className = "etiquette-effet " + (effet.valeur < 0 ? "effet-negatif" : "effet-positif");
+      etiquette.textContent = effet.texte;
+      liste.append(etiquette);
+    });
+
+    return liste;
+  }
+
   function creerCarte(ticket, partie) {
     const selectionnee = partie.cartesSelectionnees.some(function (carte) {
       return carte.id === ticket.id;
@@ -42,7 +58,8 @@
     bouton.className = "carte-tache";
     bouton.dataset.carteId = ticket.id;
     bouton.setAttribute("aria-pressed", String(selectionnee));
-    bouton.disabled = !selectionnee && ticket.points > pointsRestants;
+    bouton.disabled = partie.phase !== "planification"
+      || (!selectionnee && ticket.points > pointsRestants);
 
     const entete = document.createElement("span");
     entete.className = "carte-tache-entete";
@@ -61,26 +78,15 @@
     description.className = "description-carte";
     description.textContent = ticket.description;
 
-    const listeEffets = document.createElement("span");
-    listeEffets.className = "effets-carte";
-    formaterEffets(ticket.effets).forEach(function (effet) {
-      const etiquette = document.createElement("span");
-      etiquette.className = "etiquette-effet " + (effet.valeur < 0 ? "effet-negatif" : "effet-positif");
-      etiquette.textContent = effet.texte;
-      listeEffets.append(etiquette);
-    });
-
-    bouton.append(entete, titre, description, listeEffets);
+    bouton.append(entete, titre, description, creerEtiquettesEffets(ticket.effets));
     return bouton;
   }
 
   function afficherCartes(partie) {
-    zoneCartes.replaceChildren.apply(
-      zoneCartes,
-      partie.cartesDisponibles.map(function (ticket) {
-        return creerCarte(ticket, partie);
-      })
-    );
+    const cartes = partie.cartesDisponibles.map(function (ticket) {
+      return creerCarte(ticket, partie);
+    });
+    zoneCartes.replaceChildren.apply(zoneCartes, cartes);
   }
 
   function afficherSelection(partie) {
@@ -93,7 +99,7 @@
     statutSelection.textContent = nombreTickets + " " + motTicket + " — "
       + pointsUtilises + "/" + partie.capaciteEquipe + " points utilisés, "
       + pointsRestants + " " + motPointRestant + ".";
-    boutonExecuterSprint.disabled = nombreTickets === 0;
+    boutonExecuterSprint.disabled = nombreTickets === 0 || partie.phase !== "planification";
   }
 
   function afficherJauges(partie) {
@@ -116,43 +122,97 @@
     valeurJauge.firstChild.textContent = String(valeur);
   }
 
-  function afficherJournal(partie) {
-    const entrees = partie.journal.slice().reverse().map(function (entree) {
-      const element = document.createElement("li");
-      element.className = "journal-entree";
+  function creerResumeJauges(jaugesAvant, jaugesApres) {
+    const resume = document.createElement("ul");
+    resume.className = "journal-effets";
+    [
+      ["client", "Client"],
+      ["qualite", "Qualité"],
+      ["equipe", "Moral"]
+    ].forEach(function (indicateur) {
+      const nom = indicateur[0];
+      const evolution = jaugesApres[nom] - jaugesAvant[nom];
+      const signe = evolution > 0 ? "+" : "";
+      const ligne = document.createElement("li");
+      ligne.textContent = indicateur[1] + " : " + jaugesAvant[nom] + " % → "
+        + jaugesApres[nom] + " % (" + signe + evolution + " %)";
+      resume.append(ligne);
+    });
+    return resume;
+  }
 
-      const entete = document.createElement("div");
-      entete.className = "journal-entree-entete";
-      const titre = document.createElement("strong");
-      titre.textContent = "Sprint " + entree.sprint;
-      const depense = document.createElement("span");
-      depense.textContent = entree.pointsDepenses + "/" + partie.capaciteEquipe + " pts";
-      entete.append(titre, depense);
+  function creerEnteteJournal(titreTexte, detailTexte) {
+    const entete = document.createElement("div");
+    entete.className = "journal-entree-entete";
+    const titre = document.createElement("strong");
+    titre.textContent = titreTexte;
+    entete.append(titre);
 
+    if (detailTexte) {
+      const detail = document.createElement("span");
+      detail.textContent = detailTexte;
+      entete.append(detail);
+    }
+
+    return entete;
+  }
+
+  function creerEntreeJournal(entree) {
+    const element = document.createElement("li");
+    element.className = "journal-entree journal-" + entree.type;
+
+    if (entree.type === "sprint") {
       const tickets = document.createElement("p");
       tickets.className = "journal-tickets";
       tickets.textContent = entree.tickets.map(function (ticket) {
         return ticket.titre;
       }).join(" · ");
-
-      const resume = document.createElement("ul");
-      resume.className = "journal-effets";
-      [
-        ["client", "Client"],
-        ["qualite", "Qualité"],
-        ["equipe", "Moral"]
-      ].forEach(function (indicateur) {
-        const nom = indicateur[0];
-        const evolution = entree.jaugesApres[nom] - entree.jaugesAvant[nom];
-        const signe = evolution > 0 ? "+" : "";
-        const ligne = document.createElement("li");
-        ligne.textContent = indicateur[1] + " : " + entree.jaugesAvant[nom] + " % → "
-          + entree.jaugesApres[nom] + " % (" + signe + evolution + " %)";
-        resume.append(ligne);
-      });
-
-      element.append(entete, tickets, resume);
+      element.append(
+        creerEnteteJournal("Sprint " + entree.sprint, entree.pointsDepenses + "/" + entree.capaciteEquipe + " pts"),
+        tickets,
+        creerResumeJauges(entree.jaugesAvant, entree.jaugesApres)
+      );
       return element;
+    }
+
+    if (entree.type === "retrospective") {
+      const action = document.createElement("p");
+      action.className = "journal-tickets";
+      action.textContent = "Action retenue : " + entree.action;
+      const bonus = document.createElement("p");
+      bonus.className = "journal-bonus";
+      bonus.textContent = "Bonus appliqué au sprint suivant : "
+        + formaterEffets(entree.bonus).map(function (effet) { return effet.texte; }).join(" · ");
+      element.append(
+        creerEnteteJournal("Kaizen · Sprint " + entree.sprint),
+        action,
+        bonus,
+        creerResumeJauges(entree.jaugesAvant, entree.jaugesApres)
+      );
+      return element;
+    }
+
+    const decision = document.createElement("p");
+    decision.className = "journal-tickets";
+    decision.textContent = entree.evenement + " — " + entree.choix;
+    const resume = creerResumeJauges(entree.jaugesAvant, entree.jaugesApres);
+    if (entree.capaciteAvant !== entree.capaciteApres) {
+      const ligneCapacite = document.createElement("li");
+      ligneCapacite.textContent = "Capacité du sprint : " + entree.capaciteAvant
+        + " → " + entree.capaciteApres + " points.";
+      resume.append(ligneCapacite);
+    }
+    element.append(
+      creerEnteteJournal("Aléa Agile · Sprint " + entree.sprint),
+      decision,
+      resume
+    );
+    return element;
+  }
+
+  function afficherJournal(partie) {
+    const entrees = partie.journal.slice().reverse().map(function (entree) {
+      return creerEntreeJournal(entree);
     });
 
     if (entrees.length === 0) {
@@ -162,10 +222,8 @@
       entrees.push(vide);
     }
 
-    document.getElementById("journal-sprint").replaceChildren.apply(
-      document.getElementById("journal-sprint"),
-      entrees
-    );
+    const journal = document.getElementById("journal-sprint");
+    journal.replaceChildren.apply(journal, entrees);
   }
 
   function afficherPartie(partie) {
@@ -173,6 +231,65 @@
     afficherCartes(partie);
     afficherSelection(partie);
     afficherJournal(partie);
+  }
+
+  function creerBoutonChoix(titreTexte, descriptionTexte, effets, identifiantAttribut, identifiant) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "choix-modale-item";
+    bouton.dataset[identifiantAttribut] = identifiant;
+
+    const titre = document.createElement("span");
+    titre.className = "titre-choix";
+    titre.textContent = titreTexte;
+    const description = document.createElement("span");
+    description.className = "description-choix";
+    description.textContent = descriptionTexte;
+    bouton.append(titre, description, creerEtiquettesEffets(effets));
+    return bouton;
+  }
+
+  function afficherModaleEvenement(partie) {
+    const evenement = partie.evenementEnCours;
+    document.getElementById("sprint-evenement").textContent = "Sprint " + partie.sprint;
+    document.getElementById("titre-modale").textContent = evenement.titre;
+    document.getElementById("description-evenement").textContent = evenement.contexte;
+
+    const boutons = evenement.choix.map(function (choix) {
+      const bouton = creerBoutonChoix(
+        choix.titre,
+        choix.description,
+        choix.effets,
+        "choixEvenement",
+        choix.id
+      );
+
+      if (choix.variationCapacite !== 0) {
+        const capacite = document.createElement("span");
+        capacite.className = "etiquette-effet effet-negatif";
+        capacite.textContent = choix.variationCapacite + " pts de capacité ce sprint";
+        bouton.append(capacite);
+      }
+
+      return bouton;
+    });
+    choixEvenement.replaceChildren.apply(choixEvenement, boutons);
+    modaleEvenement.showModal();
+  }
+
+  function afficherModaleRetrospective(partie) {
+    document.getElementById("sprint-retrospective").textContent = String(partie.sprint);
+    const boutons = partie.actionsKaizen.map(function (action) {
+      return creerBoutonChoix(
+        action.titre,
+        action.description,
+        action.bonus,
+        "actionKaizen",
+        action.id
+      );
+    });
+    choixRetrospective.replaceChildren.apply(choixRetrospective, boutons);
+    modaleRetrospective.showModal();
   }
 
   function afficherFin(partie) {
@@ -203,7 +320,18 @@
   }
 
   function demarrerNouvellePartie() {
-    partieEnCours = global.MoteurJeu.creerPartie(global.DonneesJeu.cartesTaches);
+    if (modaleEvenement.open) {
+      modaleEvenement.close();
+    }
+    if (modaleRetrospective.open) {
+      modaleRetrospective.close();
+    }
+
+    partieEnCours = global.MoteurJeu.creerPartie(
+      global.DonneesJeu.cartesTaches,
+      global.DonneesJeu.evenementsAgiles,
+      global.DonneesJeu.actionsKaizen
+    );
     ecranAccueil.hidden = true;
     ecranFin.hidden = true;
     plateauJeu.hidden = false;
@@ -235,6 +363,40 @@
 
     if (partieEnCours.terminee) {
       afficherFin(partieEnCours);
+    } else if (partieEnCours.phase === "retrospective") {
+      afficherModaleRetrospective(partieEnCours);
+    }
+  }
+
+  function appliquerActionKaizen(identifiantAction) {
+    const resultat = global.MoteurJeu.choisirActionKaizen(partieEnCours, identifiantAction);
+    if (resultat.erreur) {
+      statutSelection.textContent = resultat.erreur;
+      return;
+    }
+
+    modaleRetrospective.close();
+    partieEnCours = resultat.partie;
+    afficherPartie(partieEnCours);
+
+    if (partieEnCours.evenementEnCours) {
+      afficherModaleEvenement(partieEnCours);
+    }
+  }
+
+  function appliquerChoixEvenement(identifiantChoix) {
+    const resultat = global.MoteurJeu.resoudreEvenement(partieEnCours, identifiantChoix);
+    if (resultat.erreur) {
+      statutSelection.textContent = resultat.erreur;
+      return;
+    }
+
+    modaleEvenement.close();
+    partieEnCours = resultat.partie;
+    afficherPartie(partieEnCours);
+
+    if (partieEnCours.terminee) {
+      afficherFin(partieEnCours);
     }
   }
 
@@ -244,11 +406,25 @@
       basculerSelection(boutonCarte.dataset.carteId);
     }
   });
+  choixRetrospective.addEventListener("click", function (evenement) {
+    const bouton = evenement.target.closest("[data-action-kaizen]");
+    if (bouton && choixRetrospective.contains(bouton)) {
+      appliquerActionKaizen(bouton.dataset.actionKaizen);
+    }
+  });
+  choixEvenement.addEventListener("click", function (evenement) {
+    const bouton = evenement.target.closest("[data-choix-evenement]");
+    if (bouton && choixEvenement.contains(bouton)) {
+      appliquerChoixEvenement(bouton.dataset.choixEvenement);
+    }
+  });
   boutonNouvellePartie.addEventListener("click", demarrerNouvellePartie);
   boutonRejouer.addEventListener("click", demarrerNouvellePartie);
   boutonExecuterSprint.addEventListener("click", resoudreSprint);
-  boutonFermerModale.addEventListener("click", function () {
-    modaleEvenement.close();
+  [modaleEvenement, modaleRetrospective].forEach(function (modale) {
+    modale.addEventListener("cancel", function (evenement) {
+      evenement.preventDefault();
+    });
   });
 
   global.InterfaceJeu = Object.freeze({
