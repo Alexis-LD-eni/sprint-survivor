@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="description" content="Sprint Survivor, un jeu éducatif pour découvrir les défis d'une équipe agile.">
+  <title>Sprint Survivor — Survivre aux sprints</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/data.js" defer></script>
+  <script src="js/engine.js" defer></script>
+  <script src="js/ui.js" defer></script>
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="barre-haute">
+    <a class="identite" href="#" aria-label="Sprint Survivor, accueil">
+      <span class="identite-symbole" aria-hidden="true">S</span>
+      <span>Sprint <strong>Survivor</strong></span>
+    </a>
+    <p class="etiquette-haute">Une aventure agile en 4 sprints</p>
+  </header>
+
+  <main id="contenu">
+    <section id="ecran-accueil" class="ecran ecran-accueil" aria-labelledby="titre-accueil">
+      <div class="accueil-contenu">
+        <p class="surtitre"><span class="point-surtitre" aria-hidden="true"></span> Le défi commence ici</p>
+        <h1 id="titre-accueil">Livrez de la valeur.<br><span>Gardez l’équipe en vie.</span></h1>
+        <p class="texte-intro">
+          Incarnez le Scrum Master ou le Product Owner et guidez votre équipe à travers
+          quatre sprints. Chaque décision compte : prenez soin du client, du code et des personnes.
+        </p>
+        <ul class="liste-jauges" aria-label="Les trois indicateurs à préserver">
+          <li><span class="pastille pastille-client" aria-hidden="true"></span>Satisfaction client</li>
+          <li><span class="pastille pastille-qualite" aria-hidden="true"></span>Qualité technique</li>
+          <li><span class="pastille pastille-equipe" aria-hidden="true"></span>Moral de l’équipe</li>
+        </ul>
+        <button id="bouton-nouvelle-partie" class="bouton-principal" type="button">
+          Nouvelle partie <span aria-hidden="true">→</span>
+        </button>
+        <p class="note-accueil">Une partie dure 4 sprints. Prêt·e à relever le défi&nbsp;?</p>
+      </div>
+      <div class="illustration-accueil" aria-hidden="true">
+        <div class="illustration-halo"></div>
+        <div class="carte-illustration carte-illustration-arriere">
+          <span class="illustration-ligne"></span><span class="illustration-ligne courte"></span>
+        </div>
+        <div class="carte-illustration carte-illustration-avant">
+          <span class="illustration-icone">✦</span>
+          <span class="illustration-ligne"></span><span class="illustration-ligne moyenne"></span>
+          <span class="illustration-badge">Équipe en équilibre</span>
+        </div>
+        <span class="etoile etoile-une">✳</span>
+        <span class="etoile etoile-deux">✦</span>
+      </div>
+    </section>
+
+    <section id="plateau-jeu" class="ecran plateau" aria-labelledby="titre-plateau" hidden>
+      <div class="entete-plateau">
+        <div>
+          <p class="surtitre">Votre projet logiciel</p>
+          <h1 id="titre-plateau" tabindex="-1">Sprint <span id="numero-sprint">1</span><span class="separateur-sprint">/</span><span id="total-sprints">4</span></h1>
+        </div>
+        <div class="capacite" aria-label="Capacité de l’équipe">
+          <span class="capacite-icone" aria-hidden="true">◈</span>
+          <span><strong id="capacite-equipe">10</strong><small>points de capacité</small></span>
+        </div>
+      </div>
+
+      <section class="section-jauges" aria-labelledby="titre-jauges">
+        <div class="titre-section">
+          <div>
+            <p class="surtitre">État du projet</p>
+            <h2 id="titre-jauges">Gardez l’équilibre</h2>
+          </div>
+          <span class="etiquette-info">Ne laissez aucune jauge tomber à zéro</span>
+        </div>
+        <div class="grille-jauges">
+          <article class="carte-jauge jauge-client">
+            <div class="jauge-entete">
+              <span class="jauge-icone" aria-hidden="true">♡</span>
+              <div><h3>Satisfaction client</h3><p>La valeur livrée</p></div>
+              <strong class="valeur-jauge" id="valeur-client">50<span>%</span></strong>
+            </div>
+            <progress id="jauge-client" max="100" value="50" aria-label="Satisfaction client : 50 %">50 %</progress>
+          </article>
+          <article class="carte-jauge jauge-qualite">
+            <div class="jauge-entete">
+              <span class="jauge-icone" aria-hidden="true">⌘</span>
+              <div><h3>Qualité technique</h3><p>La santé du produit</p></div>
+              <strong class="valeur-jauge" id="valeur-qualite">50<span>%</span></strong>
+            </div>
+            <progress id="jauge-qualite" max="100" value="50" aria-label="Qualité technique : 50 %">50 %</progress>
+          </article>
+          <article class="carte-jauge jauge-equipe">
+            <div class="jauge-entete">
+              <span class="jauge-icone" aria-hidden="true">✳</span>
+              <div><h3>Moral de l’équipe</h3><p>L’énergie collective</p></div>
+              <strong class="valeur-jauge" id="valeur-equipe">50<span>%</span></strong>
+            </div>
+            <progress id="jauge-equipe" max="100" value="50" aria-label="Moral de l’équipe : 50 %">50 %</progress>
+          </article>
+        </div>
+      </section>
+
+      <div class="grille-activite">
+        <section class="panneau panneau-cartes" aria-labelledby="titre-cartes">
+          <div class="titre-section titre-section-compact">
+            <div><p class="surtitre">À vous de jouer</p><h2 id="titre-cartes">Cartes du backlog</h2></div>
+            <span class="compteur-cartes">Backlog</span>
+          </div>
+          <div id="zone-cartes" class="zone-cartes" aria-live="polite">
+            <div class="etat-vide">
+              <span class="etat-vide-icone" aria-hidden="true">▤</span>
+              <h3>Le backlog prend forme</h3>
+              <p>Les cartes de tâches seront bientôt prêtes à rejoindre votre sprint.</p>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panneau panneau-journal" aria-labelledby="titre-journal">
+          <div class="titre-section titre-section-compact">
+            <div><p class="surtitre">Mémoire du projet</p><h2 id="titre-journal">Journal de sprint</h2></div>
+            <span class="icone-journal" aria-hidden="true">≡</span>
+          </div>
+          <ol id="journal-sprint" class="journal-liste" aria-live="polite">
+            <li class="journal-vide">Votre aventure commence. Les événements importants apparaîtront ici.</li>
+          </ol>
+        </aside>
+      </div>
+
+      <dialog id="modale-evenement" class="modale-evenement" aria-labelledby="titre-modale">
+        <div class="modale-contenu">
+          <span class="modale-icone" aria-hidden="true">✦</span>
+          <p class="surtitre">Événement agile</p>
+          <h2 id="titre-modale">Un imprévu survient</h2>
+          <p id="description-evenement">Les événements de sprint seront présentés ici.</p>
+          <button id="bouton-fermer-modale" class="bouton-principal" type="button">Continuer</button>
+        </div>
+      </dialog>
+    </section>
+
+    <section id="ecran-fin" class="ecran ecran-fin" aria-labelledby="titre-fin" hidden>
+      <p class="surtitre">Fin de l’aventure</p>
+      <h1 id="titre-fin">Votre projet est terminé</h1>
+      <p id="message-fin">Le bilan de votre aventure apparaîtra ici.</p>
+    </section>
+  </main>
+
+  <footer class="pied-page">
+    <span>Sprint Survivor</span>
+    <span>Apprendre l’agilité, sprint après sprint.</span>
+  </footer>
+</body>
+</html>
