@@ -1,33 +1,69 @@
-/* Données pédagogiques du jeu : cartes du backlog et aléas agiles. */
+/* Données pédagogiques du jeu : tickets du backlog et aléas agiles. */
 window.DonneesJeu = Object.freeze({
   cartesTaches: Object.freeze([
     Object.freeze({
-      id: "retour-client",
-      titre: "Clarifier un besoin client",
-      description: "Échanger avec les utilisateurs pour comprendre le problème à résoudre.",
-      categorie: "Découverte",
-      points: 3
+      id: "fonctionnalite-prioritaire",
+      titre: "Développer une fonctionnalité client prioritaire",
+      description: "Livrer le besoin le plus important pour les utilisateurs, même si cela laisse moins de temps au soin technique.",
+      categorie: "Valeur client",
+      points: 4,
+      effets: Object.freeze({ client: 15, qualite: -5, equipe: 0 })
     }),
     Object.freeze({
       id: "tests-automatises",
-      titre: "Ajouter des tests automatisés",
-      description: "Sécuriser le comportement existant avant de faire évoluer le produit.",
+      titre: "Écrire les tests automatisés et refactorer",
+      description: "Sécuriser le comportement du produit tout en améliorant la structure du code.",
       categorie: "Qualité",
-      points: 5
+      points: 3,
+      effets: Object.freeze({ client: 0, qualite: 15, equipe: 5 })
     }),
     Object.freeze({
-      id: "prototype",
-      titre: "Tester un prototype",
-      description: "Recueillir tôt des retours sur une solution avant de l’industrialiser.",
-      categorie: "Valeur produit",
-      points: 3
+      id: "feature-rush",
+      titre: "Livrer en urgence sans tests (Feature Rush)",
+      description: "Gagner rapidement en valeur visible, au prix d’un risque accru de régressions et de pression sur l’équipe.",
+      categorie: "Raccourci risqué",
+      points: 3,
+      effets: Object.freeze({ client: 20, qualite: -20, equipe: -10 })
     }),
     Object.freeze({
-      id: "refactorisation",
-      titre: "Réduire la dette technique",
-      description: "Simplifier une zone complexe pour faciliter les changements à venir.",
-      categorie: "Amélioration",
-      points: 5
+      id: "atelier-affinage",
+      titre: "Atelier d’affinage avec le client (refinement)",
+      description: "Clarifier les besoins et découper les éléments du backlog avant leur développement.",
+      categorie: "Collaboration",
+      points: 2,
+      effets: Object.freeze({ client: 10, qualite: 5, equipe: 0 })
+    }),
+    Object.freeze({
+      id: "dette-technique",
+      titre: "Corriger la dette technique critique",
+      description: "Résorber un point de fragilité qui ralentit les changements et menace la stabilité.",
+      categorie: "Qualité",
+      points: 4,
+      effets: Object.freeze({ client: 0, qualite: 20, equipe: 0 })
+    }),
+    Object.freeze({
+      id: "pair-programming",
+      titre: "Faire du pair programming",
+      description: "Résoudre un problème à deux et partager les connaissances dans l’équipe.",
+      categorie: "Équipe",
+      points: 2,
+      effets: Object.freeze({ client: 0, qualite: 5, equipe: 10 })
+    }),
+    Object.freeze({
+      id: "ameliorer-parcours",
+      titre: "Simplifier le parcours d’inscription",
+      description: "Réduire les frictions dans un parcours utilisé par les nouveaux clients.",
+      categorie: "Expérience client",
+      points: 3,
+      effets: Object.freeze({ client: 10, qualite: 0, equipe: 5 })
+    }),
+    Object.freeze({
+      id: "corriger-bug-production",
+      titre: "Corriger un bug signalé en production",
+      description: "Rétablir un comportement attendu et ajouter une vérification pour éviter sa réapparition.",
+      categorie: "Fiabilité",
+      points: 3,
+      effets: Object.freeze({ client: 5, qualite: 10, equipe: 0 })
     })
   ]),
   cartesEvenements: Object.freeze([

@@ -110,12 +110,14 @@
             <div><p class="surtitre">À vous de jouer</p><h2 id="titre-cartes">Cartes du backlog</h2></div>
             <span class="compteur-cartes">Backlog</span>
           </div>
-          <div id="zone-cartes" class="zone-cartes" aria-live="polite">
-            <div class="etat-vide">
-              <span class="etat-vide-icone" aria-hidden="true">▤</span>
-              <h3>Le backlog prend forme</h3>
-              <p>Les cartes de tâches seront bientôt prêtes à rejoindre votre sprint.</p>
-            </div>
+          <div id="zone-cartes" class="zone-cartes" role="group" aria-label="Tickets disponibles pour ce sprint"></div>
+          <div class="barre-selection">
+            <p id="statut-selection" class="statut-selection" role="status" aria-live="polite">
+              Choisissez des tickets pour composer votre sprint.
+            </p>
+            <button id="bouton-executer-sprint" class="bouton-principal bouton-executer" type="button" disabled>
+              Exécuter le Sprint <span aria-hidden="true">→</span>
+            </button>
           </div>
         </section>
 
@@ -143,8 +145,10 @@
 
     <section id="ecran-fin" class="ecran ecran-fin" aria-labelledby="titre-fin" hidden>
       <p class="surtitre">Fin de l’aventure</p>
-      <h1 id="titre-fin">Votre projet est terminé</h1>
+      <span id="icone-fin" class="icone-fin" aria-hidden="true">✦</span>
+      <h1 id="titre-fin" tabindex="-1">Votre projet est terminé</h1>
       <p id="message-fin">Le bilan de votre aventure apparaîtra ici.</p>
+      <button id="bouton-rejouer" class="bouton-principal" type="button">Rejouer <span aria-hidden="true">↻</span></button>
     </section>
   </main>
 
