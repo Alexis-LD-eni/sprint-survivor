@@ -56,6 +56,60 @@
       </div>
     </section>
 
+    <section class="section-regles" aria-labelledby="titre-regles">
+      <div class="titre-section titre-regles">
+        <div>
+          <p class="surtitre">Comment jouer</p>
+          <h2 id="titre-regles">Trois étapes pour survivre au sprint</h2>
+        </div>
+        <p class="accroche-regles">L’agilité, c’est livrer, apprendre et s’adapter.</p>
+      </div>
+      <div class="grille-etapes">
+        <article class="carte-etape">
+          <span class="numero-etape" aria-hidden="true">01</span>
+          <h3>Choisir le travail</h3>
+          <p>Sélectionnez des tickets sans dépasser les 10 points de capacité du sprint.</p>
+        </article>
+        <article class="carte-etape">
+          <span class="numero-etape" aria-hidden="true">02</span>
+          <h3>Protéger l’équilibre</h3>
+          <p>Exécutez le sprint et surveillez la valeur client, la qualité et le moral.</p>
+        </article>
+        <article class="carte-etape">
+          <span class="numero-etape" aria-hidden="true">03</span>
+          <h3>Apprendre et s’adapter</h3>
+          <p>Répondez aux aléas des Sprints 2 à 4 et choisissez une amélioration Kaizen.</p>
+        </article>
+      </div>
+      <div class="principes-agiles" aria-labelledby="titre-principes">
+        <p class="surtitre">Les réflexes agiles derrière le jeu</p>
+        <h2 id="titre-principes">Des principes concrets, pas des cérémonies pour la forme</h2>
+        <div class="grille-principes">
+          <article class="carte-principe">
+            <h3>
+              Kaizen
+              <button class="info-bulle" type="button" aria-label="Kaizen : améliorer régulièrement une pratique à partir de ce que l’équipe apprend." data-infobulle="Une petite amélioration choisie en rétrospective donne un bonus au sprint suivant.">i</button>
+            </h3>
+            <p>Une petite amélioration continue, choisie par l’équipe après le sprint.</p>
+          </article>
+          <article class="carte-principe">
+            <h3>
+              Definition of Done
+              <button class="info-bulle" type="button" aria-label="Definition of Done : critères partagés qui définissent un travail terminé et vérifié." data-infobulle="Une story n’est pas terminée si ses critères de qualité et ses tests ne sont pas satisfaits.">i</button>
+            </h3>
+            <p>Un travail n’est terminé que s’il respecte les critères et les tests convenus.</p>
+          </article>
+          <article class="carte-principe">
+            <h3>
+              Sécurité psychologique
+              <button class="info-bulle" type="button" aria-label="Sécurité psychologique : chacun peut signaler un risque, une erreur ou un désaccord sans crainte de blâme." data-infobulle="La confiance permet de parler tôt des erreurs, des risques et des désaccords, sans chercher de coupable.">i</button>
+            </h3>
+            <p>Chacun peut signaler un risque ou une erreur sans crainte de blâme.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section id="plateau-jeu" class="ecran plateau" aria-labelledby="titre-plateau" hidden>
       <div class="entete-plateau">
         <div>
@@ -80,7 +134,12 @@
           <article class="carte-jauge jauge-client">
             <div class="jauge-entete">
               <span class="jauge-icone" aria-hidden="true">♡</span>
-              <div><h3>Satisfaction client</h3><p>La valeur livrée</p></div>
+              <div>
+                <h3>Satisfaction client
+                  <button class="info-bulle" type="button" aria-label="Satisfaction client : mesure la valeur perçue et l’adéquation du produit avec les besoins." data-infobulle="Une jauge élevée indique que le produit répond aux attentes. À 0 %, le client perd confiance et le contrat est menacé.">i</button>
+                </h3>
+                <p>La valeur livrée</p>
+              </div>
               <strong class="valeur-jauge" id="valeur-client">50<span>%</span></strong>
             </div>
             <progress id="jauge-client" max="100" value="50" aria-label="Satisfaction client : 50 %">50 %</progress>
@@ -88,7 +147,12 @@
           <article class="carte-jauge jauge-qualite">
             <div class="jauge-entete">
               <span class="jauge-icone" aria-hidden="true">⌘</span>
-              <div><h3>Qualité technique</h3><p>La santé du produit</p></div>
+              <div>
+                <h3>Qualité technique
+                  <button class="info-bulle" type="button" aria-label="Qualité technique : reflète les tests, la maintenabilité et la fiabilité du produit." data-infobulle="Les tests et le refactoring la renforcent. Les raccourcis sans tests peuvent créer des bugs et de la dette technique.">i</button>
+                </h3>
+                <p>La santé du produit</p>
+              </div>
               <strong class="valeur-jauge" id="valeur-qualite">50<span>%</span></strong>
             </div>
             <progress id="jauge-qualite" max="100" value="50" aria-label="Qualité technique : 50 %">50 %</progress>
@@ -96,7 +160,12 @@
           <article class="carte-jauge jauge-equipe">
             <div class="jauge-entete">
               <span class="jauge-icone" aria-hidden="true">✳</span>
-              <div><h3>Moral de l’équipe</h3><p>L’énergie collective</p></div>
+              <div>
+                <h3>Moral de l’équipe
+                  <button class="info-bulle" type="button" aria-label="Moral de l’équipe : reflète l’énergie, la charge de travail et la sécurité psychologique." data-infobulle="Le binômage, un rythme soutenable et la confiance protègent l’équipe. À 0 %, le collectif ne peut plus continuer.">i</button>
+                </h3>
+                <p>L’énergie collective</p>
+              </div>
               <strong class="valeur-jauge" id="valeur-equipe">50<span>%</span></strong>
             </div>
             <progress id="jauge-equipe" max="100" value="50" aria-label="Moral de l’équipe : 50 %">50 %</progress>
@@ -159,6 +228,24 @@
       <span id="icone-fin" class="icone-fin" aria-hidden="true">✦</span>
       <h1 id="titre-fin" tabindex="-1">Votre projet est terminé</h1>
       <p id="message-fin">Le bilan de votre aventure apparaîtra ici.</p>
+      <section id="diagnostic-victoire" class="diagnostic-victoire" aria-labelledby="profil-management" hidden>
+        <div class="carte-profil">
+          <p class="surtitre">Votre style de management</p>
+          <h2 id="profil-management"></h2>
+          <p id="description-profil" class="description-profil"></p>
+        </div>
+        <div id="indicateurs-finaux" class="indicateurs-finaux" aria-label="Jauges finales"></div>
+        <div class="grille-lecons">
+          <article class="carte-lecon lecon-positive">
+            <p class="surtitre">Ce qui a bien fonctionné</p>
+            <p id="lecon-positive"></p>
+          </article>
+          <article class="carte-lecon lecon-progression">
+            <p class="surtitre">À améliorer au prochain projet</p>
+            <p id="lecon-progression"></p>
+          </article>
+        </div>
+      </section>
       <button id="bouton-rejouer" class="bouton-principal" type="button">Rejouer <span aria-hidden="true">↻</span></button>
     </section>
   </main>

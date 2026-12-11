@@ -16,6 +16,7 @@
   const modaleRetrospective = document.getElementById("modale-retrospective");
   const choixEvenement = document.getElementById("choix-evenement");
   const choixRetrospective = document.getElementById("choix-retrospective");
+  const minuteriesJauges = new WeakMap();
 
   function formaterEffets(effets) {
     const nomsJauges = {
@@ -115,11 +116,41 @@
   function mettreAJourJauge(nom, valeur, libelle) {
     const jauge = document.getElementById("jauge-" + nom);
     const valeurJauge = document.getElementById("valeur-" + nom);
+    const ancienneValeur = jauge.value;
 
     jauge.value = valeur;
     jauge.textContent = valeur + " %";
     jauge.setAttribute("aria-label", libelle + " : " + valeur + " %");
     valeurJauge.firstChild.textContent = String(valeur);
+
+    if (ancienneValeur !== valeur) {
+      animerVariationJauge(jauge.closest(".carte-jauge"), valeur > ancienneValeur ? "jauge-hausse" : "jauge-baisse");
+    }
+  }
+
+  function animerVariationJauge(carte, classeVariation) {
+    const animationPrecedente = minuteriesJauges.get(carte);
+    if (animationPrecedente) {
+      global.cancelAnimationFrame(animationPrecedente.cadre);
+      global.clearTimeout(animationPrecedente.minuterie);
+    }
+
+    carte.classList.remove("jauge-hausse", "jauge-baisse");
+    const animation = { cadre: null, minuterie: null };
+    minuteriesJauges.set(carte, animation);
+    animation.cadre = global.requestAnimationFrame(function () {
+      if (minuteriesJauges.get(carte) !== animation) {
+        return;
+      }
+
+      carte.classList.add(classeVariation);
+      animation.minuterie = global.setTimeout(function () {
+        if (minuteriesJauges.get(carte) === animation) {
+          carte.classList.remove("jauge-hausse", "jauge-baisse");
+          minuteriesJauges.delete(carte);
+        }
+      }, 850);
+    });
   }
 
   function creerResumeJauges(jaugesAvant, jaugesApres) {
@@ -296,6 +327,7 @@
     const titre = document.getElementById("titre-fin");
     const message = document.getElementById("message-fin");
     const icone = document.getElementById("icone-fin");
+    const diagnosticVictoire = document.getElementById("diagnostic-victoire");
 
     if (partie.resultat === "victoire") {
       titre.textContent = "Projet livré !";
@@ -303,6 +335,8 @@
         + "la satisfaction client, la qualité technique et le moral de l’équipe.";
       icone.textContent = "✦";
       ecranFin.classList.remove("fin-defaite");
+      afficherDiagnostic(global.MoteurJeu.diagnostiquerManagement(partie));
+      diagnosticVictoire.hidden = false;
     } else {
       titre.textContent = "Game Over — projet à l’arrêt";
       message.textContent = "Défaite au Sprint " + partie.sprint + " : "
@@ -311,12 +345,44 @@
         }).join(" ");
       icone.textContent = "!";
       ecranFin.classList.add("fin-defaite");
+      diagnosticVictoire.hidden = true;
     }
 
     ecranAccueil.hidden = true;
     plateauJeu.hidden = true;
     ecranFin.hidden = false;
     titre.focus();
+  }
+
+  function afficherDiagnostic(diagnostic) {
+    document.getElementById("profil-management").textContent = diagnostic.profil;
+    document.getElementById("description-profil").textContent = diagnostic.description;
+    document.getElementById("lecon-positive").textContent = diagnostic.pointsForts;
+    document.getElementById("lecon-progression").textContent = diagnostic.axesProgression;
+
+    const indicateurs = diagnostic.indicateurs.map(function (indicateur) {
+      const carte = document.createElement("article");
+      carte.className = "indicateur-final indicateur-" + indicateur.id;
+
+      const entete = document.createElement("div");
+      entete.className = "indicateur-final-entete";
+      const nom = document.createElement("span");
+      nom.textContent = indicateur.nom;
+      const valeur = document.createElement("strong");
+      valeur.textContent = indicateur.valeur + " %";
+      entete.append(nom, valeur);
+
+      const jauge = document.createElement("progress");
+      jauge.max = 100;
+      jauge.value = indicateur.valeur;
+      jauge.textContent = indicateur.valeur + " %";
+      jauge.setAttribute("aria-label", indicateur.nom + " : " + indicateur.valeur + " %");
+      carte.append(entete, jauge);
+      return carte;
+    });
+
+    const conteneur = document.getElementById("indicateurs-finaux");
+    conteneur.replaceChildren.apply(conteneur, indicateurs);
   }
 
   function demarrerNouvellePartie() {
@@ -334,6 +400,7 @@
     );
     ecranAccueil.hidden = true;
     ecranFin.hidden = true;
+    document.getElementById("diagnostic-victoire").hidden = true;
     plateauJeu.hidden = false;
     afficherPartie(partieEnCours);
     document.getElementById("titre-plateau").focus();

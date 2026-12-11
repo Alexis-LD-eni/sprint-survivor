@@ -169,6 +169,54 @@ h1, h2, h3, p { margin-top: 0; }
 .bouton-principal span { font-size: 1.2rem; }
 .note-accueil { margin: 0.9rem 0 0; color: #929caf; font-size: 0.74rem; }
 
+.info-bulle {
+  position: relative;
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  color: var(--violet);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  background: #f0efff;
+  border: 0;
+  border-radius: 50%;
+  cursor: help;
+}
+.info-bulle::after {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 48px));
+  padding: 0.65rem 0.75rem;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  background: #202b42;
+  border-radius: 9px;
+  box-shadow: 0 8px 22px rgba(25, 36, 58, 0.18);
+  content: attr(data-infobulle);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  visibility: hidden;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+}
+.info-bulle:hover::after, .info-bulle:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  visibility: visible;
+}
+.info-bulle:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+
 .illustration-accueil {
   position: relative;
   display: grid;
@@ -246,6 +294,31 @@ h1, h2, h3, p { margin-top: 0; }
 }
 .pied-page span:first-child { color: #69758a; font-weight: 700; }
 
+.section-regles {
+  padding: 1.7rem 0 3rem;
+  border-top: 1px solid rgba(221, 227, 237, 0.8);
+}
+.titre-regles { align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
+.accroche-regles { max-width: 290px; margin: 0; color: var(--encre-douce); font-size: 0.78rem; text-align: right; }
+.grille-etapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+.carte-etape {
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--ligne);
+  border-radius: 15px;
+  box-shadow: 0 6px 20px rgba(34, 48, 77, 0.035);
+}
+.numero-etape { display: block; margin-bottom: 0.75rem; color: #a59bf6; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.09em; }
+.carte-etape h3 { margin-bottom: 0.4rem; font-size: 0.86rem; }
+.carte-etape p { margin: 0; color: var(--encre-douce); font-size: 0.72rem; line-height: 1.55; }
+.principes-agiles { margin-top: 1rem; padding: 1.25rem; background: rgba(238, 241, 249, 0.78); border-radius: 17px; }
+.principes-agiles > .surtitre { margin-bottom: 0.35rem; }
+.principes-agiles > h2 { margin-bottom: 0.9rem; font-size: 1.02rem; letter-spacing: -0.02em; }
+.grille-principes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+.carte-principe { padding: 0.9rem; background: white; border: 1px solid rgba(226, 231, 240, 0.9); border-radius: 12px; }
+.carte-principe h3 { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem; font-size: 0.78rem; }
+.carte-principe p { margin: 0; color: var(--encre-douce); font-size: 0.68rem; line-height: 1.55; }
+
 .plateau { padding: 1.55rem 0 3rem; }
 .entete-plateau, .titre-section, .jauge-entete {
   display: flex;
@@ -291,7 +364,17 @@ h1, h2, h3, p { margin-top: 0; }
   border-radius: 16px;
   box-shadow: 0 6px 20px rgba(34, 48, 77, 0.035);
 }
-.carte-jauge { padding: 1.05rem 1.15rem 1.2rem; }
+.carte-jauge { padding: 1.05rem 1.15rem 1.2rem; transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+@keyframes flash-jauge-hausse {
+  0%, 100% { background: white; border-color: var(--ligne); box-shadow: 0 6px 20px rgba(34, 48, 77, 0.035); }
+  40% { background: #effbf5; border-color: #55b88f; box-shadow: 0 0 0 4px rgba(50, 169, 129, 0.15); }
+}
+@keyframes flash-jauge-baisse {
+  0%, 100% { background: white; border-color: var(--ligne); box-shadow: 0 6px 20px rgba(34, 48, 77, 0.035); }
+  40% { background: #fff3f2; border-color: #de7b7f; box-shadow: 0 0 0 4px rgba(210, 87, 94, 0.14); }
+}
+.carte-jauge.jauge-hausse { animation: flash-jauge-hausse 850ms ease; }
+.carte-jauge.jauge-baisse { animation: flash-jauge-baisse 850ms ease; }
 .jauge-entete { justify-content: flex-start; gap: 0.7rem; margin-bottom: 1rem; }
 .jauge-icone {
   display: grid;
@@ -306,7 +389,7 @@ h1, h2, h3, p { margin-top: 0; }
 .jauge-client .jauge-icone { color: var(--client); }
 .jauge-qualite .jauge-icone { color: var(--qualite); }
 .jauge-equipe .jauge-icone { color: var(--equipe); }
-.jauge-entete h3 { margin: 0 0 0.2rem; font-size: 0.78rem; }
+.jauge-entete h3 { display: flex; align-items: center; gap: 0.38rem; margin: 0 0 0.2rem; font-size: 0.78rem; }
 .jauge-entete p { margin: 0; color: #929caf; font-size: 0.67rem; }
 .valeur-jauge { margin-left: auto; font-size: 1.25rem; letter-spacing: -0.04em; }
 .valeur-jauge span { padding-left: 1px; color: #778398; font-size: 0.75rem; font-weight: 500; }
@@ -437,6 +520,31 @@ h1, h2, h3, p { margin-top: 0; }
 .icone-fin { display: grid; width: 58px; height: 58px; margin: 0 auto 1.2rem; place-items: center; color: var(--equipe); font-size: 1.7rem; background: #e9f8f1; border-radius: 18px; }
 .ecran-fin .bouton-principal { margin-top: 1rem; }
 .ecran-fin.fin-defaite .icone-fin { color: #c2535b; background: #fff0f0; }
+.diagnostic-victoire { display: grid; max-width: 850px; gap: 0.85rem; margin: 1.6rem auto 1rem; text-align: left; }
+.carte-profil { padding: 1.2rem 1.35rem; background: white; border: 1px solid var(--ligne); border-radius: 16px; box-shadow: 0 8px 25px rgba(34, 48, 77, 0.06); }
+.carte-profil .surtitre { margin-bottom: 0.3rem; }
+.carte-profil h2 { margin-bottom: 0.4rem; color: var(--violet); font-size: 1.35rem; letter-spacing: -0.035em; }
+.description-profil { margin: 0; color: var(--encre-douce); font-size: 0.82rem; line-height: 1.6; }
+.indicateurs-finaux { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+.indicateur-final { padding: 0.85rem; background: white; border: 1px solid var(--ligne); border-radius: 12px; }
+.indicateur-final-entete { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.55rem; font-size: 0.7rem; }
+.indicateur-final-entete strong { flex: 0 0 auto; }
+.indicateur-final progress { display: block; width: 100%; height: 6px; appearance: none; background: #edf0f5; border: 0; border-radius: 8px; }
+.indicateur-final progress::-webkit-progress-bar { background: #edf0f5; border-radius: 8px; }
+.indicateur-final progress::-webkit-progress-value { border-radius: 8px; }
+.indicateur-final progress::-moz-progress-bar { border-radius: 8px; }
+.indicateur-client progress::-webkit-progress-value { background: var(--client); }
+.indicateur-client progress::-moz-progress-bar { background: var(--client); }
+.indicateur-qualite progress::-webkit-progress-value { background: var(--qualite); }
+.indicateur-qualite progress::-moz-progress-bar { background: var(--qualite); }
+.indicateur-equipe progress::-webkit-progress-value { background: var(--equipe); }
+.indicateur-equipe progress::-moz-progress-bar { background: var(--equipe); }
+.grille-lecons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.carte-lecon { padding: 0.95rem 1rem; background: white; border: 1px solid var(--ligne); border-radius: 12px; }
+.carte-lecon .surtitre { margin-bottom: 0.35rem; }
+.carte-lecon p:last-child { margin: 0; color: var(--encre-douce); font-size: 0.74rem; line-height: 1.55; }
+.lecon-positive { border-left: 3px solid var(--equipe); }
+.lecon-progression { border-left: 3px solid var(--client); }
 
 @media (max-width: 760px) {
   .barre-haute, .pied-page, main { width: min(100% - 36px, 620px); }
@@ -450,8 +558,11 @@ h1, h2, h3, p { margin-top: 0; }
   .illustration-badge { margin-top: 1.2rem; }
   .grille-jauges { grid-template-columns: 1fr; gap: 0.7rem; }
   .grille-activite { grid-template-columns: 1fr; }
+  .titre-regles { align-items: flex-start; flex-direction: column; }
+  .accroche-regles { text-align: left; }
   .zone-cartes { grid-template-columns: 1fr; }
   .carte-tache { min-height: 0; }
+  .diagnostic-victoire { max-width: 100%; }
 }
 @media (max-width: 480px) {
   .barre-haute { min-height: 70px; }
@@ -467,6 +578,8 @@ h1, h2, h3, p { margin-top: 0; }
   .bouton-executer { width: 100%; }
   .modale-contenu { padding: 1.35rem; }
   .modale-contenu h2 { font-size: 1.18rem; }
+  .grille-etapes, .grille-principes, .indicateurs-finaux, .grille-lecons { grid-template-columns: 1fr; }
+  .principes-agiles { padding: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

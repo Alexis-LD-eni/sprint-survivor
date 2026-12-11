@@ -348,12 +348,110 @@
     };
   }
 
+  function diagnostiquerManagement(partie) {
+    const indicateurs = [
+      { id: "client", nom: "Satisfaction client", valeur: partie.jauges.client },
+      { id: "qualite", nom: "Qualité technique", valeur: partie.jauges.qualite },
+      { id: "equipe", nom: "Moral de l’équipe", valeur: partie.jauges.equipe }
+    ];
+    const client = partie.jauges.client;
+    const qualite = partie.jauges.qualite;
+    const equipe = partie.jauges.equipe;
+    let profil;
+
+    if (client >= 70 && qualite < 30) {
+      profil = {
+        nom: "Adepte du Feature Rush / Waterfagile",
+        description: "La valeur client a progressé, mais la qualité a été sacrifiée. Les livraisons rapides ne sont durables que si elles restent testées et intégrées."
+      };
+    } else if (qualite >= 70 && client < 30) {
+      profil = {
+        nom: "Perfectionniste Technique",
+        description: "Le produit est techniquement solide, mais la valeur client est restée en retrait. Confrontez plus tôt les choix techniques aux besoins réels."
+      };
+    } else if (client >= 60 && qualite >= 60 && equipe >= 60) {
+      profil = {
+        nom: "Coach Agile Équilibré",
+        description: "Vous avez préservé la valeur, la qualité et l’énergie collective. Cet équilibre permet d’apprendre et de livrer de façon soutenable."
+      };
+    } else if (equipe > 75) {
+      profil = {
+        nom: "Manager Bienveillant",
+        description: "L’équipe a conservé un moral remarquable. Continuez à protéger cette sécurité psychologique tout en gardant la valeur client et la qualité visibles."
+      };
+    } else {
+      const indicateurFort = indicateurs.reduce(function (meilleur, indicateur) {
+        return indicateur.valeur > meilleur.valeur ? indicateur : meilleur;
+      }, indicateurs[0]);
+      const profilsParAxe = {
+        client: {
+          nom: "Pilote orienté valeur",
+          description: "La satisfaction client est votre meilleur levier. Continuez à valider les priorités avec les utilisateurs."
+        },
+        qualite: {
+          nom: "Artisan Technique en progression",
+          description: "La qualité est votre meilleur levier. Faites-en un appui pour livrer régulièrement de la valeur utile."
+        },
+        equipe: {
+          nom: "Facilitateur d’équipe en progression",
+          description: "Le moral est votre meilleur levier. Appuyez-vous sur cette confiance pour améliorer aussi le produit et sa valeur."
+        }
+      };
+      profil = profilsParAxe[indicateurFort.id];
+    }
+
+    const valeurForte = Math.max.apply(null, indicateurs.map(function (indicateur) {
+      return indicateur.valeur;
+    }));
+    const axesForts = indicateurs.filter(function (indicateur) {
+      return indicateur.valeur === valeurForte;
+    });
+    const valeurFaible = Math.min.apply(null, indicateurs.map(function (indicateur) {
+      return indicateur.valeur;
+    }));
+    const axesFaibles = indicateurs.filter(function (indicateur) {
+      return indicateur.valeur === valeurFaible;
+    });
+    const leconsParAxe = {
+      client: "recueillir souvent les retours et reprioriser via le backlog",
+      qualite: "protéger la Definition of Done, les tests et le temps de réduction de la dette technique",
+      equipe: "limiter le travail en cours, pratiquer le binômage et préserver la sécurité psychologique"
+    };
+    const retrospectives = partie.journal.filter(function (entree) {
+      return entree.type === "retrospective";
+    }).length;
+    const sprints = partie.journal.filter(function (entree) {
+      return entree.type === "sprint";
+    }).length;
+    const nomActions = retrospectives === 1 ? "action Kaizen" : "actions Kaizen";
+    const detailRetrospective = retrospectives > 0
+      ? " Vous avez aussi choisi " + retrospectives + " " + nomActions + "."
+      : "";
+
+    return {
+      profil: profil.nom,
+      description: profil.description,
+      indicateurs: indicateurs,
+      pointsForts: "Sur " + sprints + " sprints, votre jauge la plus élevée est " + axesForts.map(function (indicateur) {
+        return indicateur.nom;
+      }).join(" et ") + " (" + valeurForte + " %)." + detailRetrospective,
+      axesProgression: "Votre jauge la plus basse est " + axesFaibles.map(function (indicateur) {
+        return indicateur.nom;
+      }).join(" et ") + " (" + valeurFaible + " %). Pour progresser, vous pouvez "
+        + axesFaibles.map(function (indicateur) {
+          return leconsParAxe[indicateur.id];
+        }).join(" ; ") + ".",
+      sprintsTermines: sprints
+    };
+  }
+
   global.MoteurJeu = Object.freeze({
     creerPartie: creerPartie,
     basculerCarte: basculerCarte,
     calculerPointsSelectionnes: calculerPointsSelectionnes,
     executerSprint: executerSprint,
     choisirActionKaizen: choisirActionKaizen,
-    resoudreEvenement: resoudreEvenement
+    resoudreEvenement: resoudreEvenement,
+    diagnostiquerManagement: diagnostiquerManagement
   });
 })(window);
